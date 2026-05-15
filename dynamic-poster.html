@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beyond the Frame 動態海報</title>
+  <style>
+    :root {
+      --poster-w: 1684;
+      --poster-h: 2385;
+      --ease-out-back: cubic-bezier(.16, 1, .3, 1);
+      --blue: #213a96;
+      --paper: #fffaf0;
+      --mint: #c7dfca;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+      background: #e8eee9;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .poster-shell {
+      width: min(100vw - 48px, calc((100vh - 48px) * var(--poster-w) / var(--poster-h)));
+      max-width: 760px;
+      aspect-ratio: var(--poster-w) / var(--poster-h);
+      position: relative;
+      overflow: hidden;
+      background: var(--mint);
+      box-shadow: 0 24px 80px rgba(22, 34, 64, .22);
+      cursor: pointer;
+      user-select: none;
+      isolation: isolate;
+    }
+
+    .poster-stage {
+      position: absolute;
+      inset: 0;
+      width: calc(var(--poster-w) * 1px);
+      height: calc(var(--poster-h) * 1px);
+      transform-origin: 0 0;
+      transform: scale(var(--stage-scale, 1));
+    }
+
+    @supports not (width: min(1px, 2px)) {
+      .poster-shell {
+        width: 70vh;
+      }
+    }
+
+    .poster-bg,
+    .reference-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .poster-bg {
+      z-index: 1;
+    }
+
+    .reference-frame {
+      z-index: 30;
+      opacity: 0;
+      transition: opacity .25s ease;
+    }
+
+    .show-reference .reference-frame {
+      opacity: .45;
+    }
+
+    .sprite-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      clip-path: inset(0 112px 0 0);
+      pointer-events: none;
+    }
+
+    .sprite {
+      position: absolute;
+      left: calc(var(--to-x) * 1px);
+      top: calc(var(--to-y) * 1px);
+      width: calc(var(--w) * 1px);
+      height: calc(var(--h) * 1px);
+      overflow: hidden;
+      transform: translate(
+        calc((var(--from-x) - var(--to-x)) * 1px),
+        calc((var(--from-y) - var(--to-y)) * 1px)
+      );
+      opacity: 1;
+      will-change: transform, opacity;
+      animation:
+        slide-out-from-frame 2.35s var(--ease-out-back) forwards,
+        breathe 5.6s ease-in-out calc(var(--delay) + 1.55s) infinite;
+      animation-delay: var(--delay), calc(var(--delay) + 1.55s);
+      animation-fill-mode: both, none;
+    }
+
+    .sprite img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .sprite.title {
+      z-index: 14;
+    }
+
+    .sprite.beyond,
+    .sprite.date {
+      z-index: 16;
+    }
+
+    .sprite.zh,
+    .sprite.en {
+      z-index: 18;
+    }
+
+    .sprite.logo,
+    .sprite.temple,
+    .sprite.culture,
+    .sprite.tcp {
+      z-index: 20;
+    }
+
+    .paused .sprite {
+      animation-play-state: paused;
+    }
+
+    .replay .sprite {
+      animation-name: none;
+    }
+
+    .hint {
+      position: fixed;
+      right: 16px;
+      bottom: 14px;
+      z-index: 50;
+      padding: 8px 11px;
+      color: var(--blue);
+      background: rgba(255, 250, 240, .86);
+      border: 1px solid rgba(33, 58, 150, .28);
+      font-size: 12px;
+      line-height: 1;
+      letter-spacing: .02em;
+      backdrop-filter: blur(10px);
+    }
+
+    @keyframes slide-out-from-frame {
+      0%,
+      24% {
+        transform: translate(
+          calc((var(--from-x) - var(--to-x)) * 1px),
+          calc((var(--from-y) - var(--to-y)) * 1px)
+        );
+        opacity: 1;
+      }
+
+      86% {
+        transform: translate(0, 0);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(0, 0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes breathe {
+      0%,
+      100% {
+        transform: translate(0, 0);
+      }
+
+      50% {
+        transform: translate(calc(var(--float-x, 0) * 1px), calc(var(--float-y, 0) * 1px));
+      }
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 0;
+        background: var(--mint);
+      }
+
+      .poster-shell {
+        width: min(100vw, calc(100vh * var(--poster-w) / var(--poster-h)));
+        max-width: none;
+        box-shadow: none;
+      }
+
+      .poster-stage {
+        transform: scale(var(--stage-scale, 1));
+      }
+
+      .hint {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sprite {
+        animation: none;
+        opacity: 1;
+        transform: translate(0, 0);
+      }
+
+      .sprite-layer {
+        clip-path: inset(0 112px 0 0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="poster-shell" aria-label="Beyond the Frame dynamic poster">
+    <section class="poster-stage" id="poster">
+      <img class="poster-bg" src="/Users/hsuanhaochang/Desktop/殖民/1x/KV-poster-background_0515.png" alt="">
+
+      <div class="sprite-layer">
+      <div class="sprite title" style="--w:764; --h:763; --from-x:1044; --from-y:262; --to-x:316; --to-y:262; --delay:.04s; --float-x:-5; --float-y:4;">
+        <img src="poster-assets/title.png" alt="">
+      </div>
+
+      <div class="sprite zh" style="--w:423; --h:310; --from-x:1044; --from-y:936; --to-x:70; --to-y:936; --delay:.18s; --float-x:4; --float-y:-3;">
+        <img src="poster-assets/zh.png" alt="">
+      </div>
+
+      <div class="sprite beyond" style="--w:793; --h:423; --from-x:1106; --from-y:1052; --to-x:624; --to-y:1052; --delay:.1s; --float-x:-4; --float-y:3;">
+        <img src="poster-assets/beyond.png" alt="">
+      </div>
+
+      <div class="sprite en" style="--w:522; --h:192; --from-x:1210; --from-y:1265; --to-x:108; --to-y:1265; --delay:.28s; --float-x:3; --float-y:2;">
+        <img src="poster-assets/en.png" alt="">
+      </div>
+
+      <div class="sprite date" style="--w:792; --h:501; --from-x:1174; --from-y:1477; --to-x:73; --to-y:1477; --delay:.34s; --float-x:-5; --float-y:-2;">
+        <img src="poster-assets/date.png" alt="">
+      </div>
+      </div>
+
+      <div class="sprite logo" style="--w:426; --h:106; --from-x:1710; --from-y:61; --to-x:61; --to-y:61; --delay:.46s; --float-x:3; --float-y:-2;">
+        <img src="poster-assets/nmp-logo.png" alt="">
+      </div>
+
+      <div class="sprite temple" style="--w:292; --h:106; --from-x:1710; --from-y:1808; --to-x:1340; --to-y:1808; --delay:.5s; --float-x:2; --float-y:2;">
+        <img src="poster-assets/temple.png" alt="">
+      </div>
+
+      <div class="sprite culture" style="--w:281; --h:106; --from-x:1710; --from-y:2068; --to-x:80; --to-y:2068; --delay:.6s; --float-x:2; --float-y:-2;">
+        <img src="poster-assets/culture.png" alt="">
+      </div>
+
+      <div class="sprite tcp" style="--w:340; --h:106; --from-x:1710; --from-y:2200; --to-x:286; --to-y:2200; --delay:.7s; --float-x:-2; --float-y:2;">
+        <img src="poster-assets/tcp.png" alt="">
+      </div>
+
+      <img class="reference-frame" src="/Users/hsuanhaochang/Desktop/殖民/1x/KV-poster-1_0515.png" alt="">
+    </section>
+  </main>
+  <div class="hint">Click replay · Space pause · R reference</div>
+
+  <script>
+    const stage = document.querySelector(".poster-stage");
+    const shell = document.querySelector(".poster-shell");
+
+    function fitPoster() {
+      stage.style.setProperty("--stage-scale", shell.clientWidth / 1684);
+    }
+
+    function replay() {
+      stage.classList.add("replay");
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          stage.classList.remove("replay");
+          stage.classList.remove("paused");
+        });
+      });
+    }
+
+    shell.addEventListener("click", replay);
+    window.addEventListener("resize", fitPoster);
+    window.addEventListener("load", fitPoster);
+    fitPoster();
+
+    window.addEventListener("keydown", (event) => {
+      if (event.code === "Space") {
+        event.preventDefault();
+        stage.classList.toggle("paused");
+      }
+
+      if (event.key.toLowerCase() === "r") {
+        stage.classList.toggle("show-reference");
+      }
+    });
+  </script>
+</body>
+</html>
